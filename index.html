@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>سينما رهف 🎬</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&family=Amiri:ital@1&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body {
+  height:100%; background:#000; font-family:'Cairo',sans-serif; color:#fff;
+  overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center;
+}
+.bg { position:fixed; inset:0; background:radial-gradient(ellipse at 50% 20%, #1c0808 0%, #000 65%); z-index:0; }
+.wrap {
+  position:relative; z-index:1; width:100%; max-width:380px;
+  padding:0 16px; display:flex; flex-direction:column; align-items:center; gap:14px;
+}
+.screen {
+  width:100%; aspect-ratio:9/16; background:#0a0a0a;
+  border-radius:16px; border:1.5px solid #2a1818; overflow:hidden; position:relative;
+  box-shadow:0 0 40px rgba(180,90,30,.12),0 0 80px rgba(0,0,0,.8);
+}
+.screen::after {
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(to bottom,rgba(255,255,255,.025) 0%,transparent 35%);
+  z-index:4; pointer-events:none; border-radius:14px;
+}
+.slot { position:absolute; inset:0; z-index:1; opacity:0; transition:opacity 1s ease; }
+.slot img,.slot video { width:100%; height:100%; object-fit:cover; display:block; }
+.slot.show { opacity:1; }
+.loader {
+  position:absolute; inset:0; z-index:5; display:flex;
+  align-items:center; justify-content:center;
+  background:rgba(0,0,0,.55); opacity:0; pointer-events:none;
+  transition:opacity .3s; border-radius:14px;
+}
+.loader.on { opacity:1; }
+.ring {
+  width:36px; height:36px;
+  border:3px solid rgba(245,200,65,.2); border-top-color:#f5c841;
+  border-radius:50%; animation:spin .7s linear infinite;
+}
+@keyframes spin { to { transform:rotate(360deg); } }
+.sound-btn {
+  position:absolute; top:10px; left:10px; z-index:6;
+  background:rgba(0,0,0,.5); border:1px solid rgba(255,255,255,.15);
+  color:#fff; font-size:18px; width:36px; height:36px;
+  border-radius:50%; cursor:pointer; display:flex; align-items:center; justify-content:center;
+}
+.bar-wrap { width:100%; height:3px; background:rgba(255,255,255,.1); border-radius:2px; overflow:hidden; }
+.bar { height:100%; width:0%; background:linear-gradient(90deg,#c8860a,#f5c841); border-radius:2px; }
+.caption {
+  text-align:center; font-family:'Amiri',serif; font-style:italic;
+  font-size:19px; line-height:1.65; color:#e8d5a5;
+  padding:0 8px; min-height:64px;
+  opacity:0; transform:translateY(5px); transition:opacity .8s ease,transform .8s ease;
+}
+.caption.show { opacity:1; transform:translateY(0); }
+.dots { display:flex; gap:7px; flex-wrap:wrap; justify-content:center; max-width:280px; }
+.dot { width:7px; height:7px; border-radius:50%; background:rgba(255,255,255,.18); transition:background .35s,transform .35s; flex-shrink:0; }
+.dot.on { background:#f5c841; transform:scale(1.35); }
+.controls { display:flex; gap:10px; }
+.ctrl {
+  background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12);
+  color:#ccc; padding:8px 20px; border-radius:20px;
+  font-family:'Cairo',sans-serif; font-size:13px; cursor:pointer; transition:background .2s;
+}
+.ctrl:active { background:rgba(255,255,255,.15); }
+.start-screen {
+  position:absolute; inset:0; z-index:10;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
+  background:linear-gradient(135deg,#0d0303 0%,#1a0505 100%); border-radius:14px;
+}
+.cinema-title { font-size:28px; font-weight:700; color:#f5c841; letter-spacing:1px; }
+.cinema-sub { font-size:14px; color:#888; }
+.start-btn {
+  margin-top:8px; background:linear-gradient(135deg,#c8860a,#f5c841);
+  color:#000; border:none; padding:13px 32px; border-radius:30px;
+  font-family:'Cairo',sans-serif; font-weight:700; font-size:16px; cursor:pointer;
+  box-shadow:0 4px 20px rgba(245,200,65,.25);
+}
+.start-btn:active { transform:scale(.97); }
+.film-icon { font-size:52px; }
+.footer { font-size:12px; color:#444; letter-spacing:.5px; z-index:1; position:relative; }
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="wrap">
+  <div class="screen" id="screen">
+    <div class="start-screen" id="startScreen">
+      <div class="film-icon">🎬</div>
+      <div class="cinema-title">سينما رهف</div>
+      <div class="cinema-sub">لحظات خاصة بشخص أخص ✨</div>
+      <button class="start-btn" id="startBtn">▶ شغّل العرض</button>
+    </div>
+    <div class="slot" id="slotA"></div>
+    <div class="slot" id="slotB"></div>
+    <div class="loader" id="loader"><div class="ring"></div></div>
+    <button class="sound-btn" id="soundBtn" style="display:none;">🔊</button>
+  </div>
+  <div class="bar-wrap"><div class="bar" id="bar"></div></div>
+  <div class="caption" id="caption"></div>
+  <div class="dots" id="dots"></div>
+  <div class="controls" id="controls" style="display:none;">
+    <button class="ctrl" id="prevBtn">◀ السابق</button>
+    <button class="ctrl" id="pauseBtn">⏸</button>
+    <button class="ctrl" id="nextBtn">التالي ▶</button>
+  </div>
+</div>
+<div class="footer">من إعداد قيس جازي ❤️</div>
+<script>
+const list=[
+  {type:'image',src:'WhatsApp Image 2026-04-06 at 9.52.17 PM.jpeg',text:'أجمل أوقاتي هي اللي بتجمع إيدي بإيدك.. كأنو الزمن بيوقف هون ❤️'},
+  {type:'video',src:'WhatsApp Video 2026-04-06 at 10.16.19 PM (1).mp4',text:'يا ضحكةً بتنور دنيتي، ويا عيون بتسحر قلبي كل ما بشوفها ✨'},
+  {type:'video',src:'WhatsApp Video 2026-04-06 at 9.51.44 PM.mp4',text:'حتى بأبسط تفاصيلك، أنا معك وسندك بكل خطوة بتمشيها 🥺'},
+  {type:'video',src:'WhatsApp Video 2026-04-06 at 9.52.20 PM.mp4',text:'ملامحك فيها هدوء الليل وسحر القمر.. يا أجمل من سكن الروح 🌙'},
+  {type:'video',src:'WhatsApp Video 2026-04-06 at 9.52.21 PM.mp4',text:'وإن طال الطريق، عيونك هي الرحلة اللي ما بمل منها أبداً 🚗💖'},
+  {type:'video',src:'WhatsApp Video 2026-04-06 at 10.16.18 PM.mp4',text:'يا أهدى وألطف ملامح.. غفوتك بتاخد قلبي لمكان كله سلام 💤❤️'},
+  {type:'video',src:'WhatsApp Video 2026-04-06 at 10.16.19 PM (2).mp4',text:'الورد بيغار من حلاكي، والشمس بتاخد نورها من وجهك 🌻☀️'},
+  {type:'video',src:'WhatsApp Video 2026-04-06 at 10.16.19 PM (3).mp4',text:'لو كل الكتب بتحكي عن الجمال، ما رح توصف ربع اللي بشوفه بعيونك 📖✨'},
+  {type:'image',src:'WhatsApp Image 2026-04-06 at 9.52.17 PM.jpeg',text:'رهف.. اسمك بحد ذاته قصيدة، وأنا ما زلت بتعلم كيف أقرأها 💫'},
+  {type:'image',src:'WhatsApp Image 2026-04-06 at 9.52.17 PM.jpeg',text:'بالدنيا أشياء كثيرة تستاهل، بس مكانك بقلبي ما في شي يستاهل أكثر منه 🌹'},
+  {type:'image',src:'WhatsApp Image 2026-04-06 at 9.52.17 PM.jpeg',text:'كل ما بتبتسمي، بحس إنو الحياة قررت تكون أحلى بكتير مما كانت ☀️💛'},
+  {type:'image',src:'WhatsApp Image 2026-04-06 at 9.52.17 PM.jpeg',text:'ما بحتاج خريطة ولا بوصلة.. كل طريق بيوصلني لك هو الطريق الصح 🧭❤️'},
+  {type:'image',src:'WhatsApp Image 2026-04-06 at 9.52.17 PM.jpeg',text:'بعيونك شفت معنى الاطمئنان، وبصوتك سمعت أحلى موسيقى بحياتي 🎶🌸'},
+  {type:'image',src:'WhatsApp Image 2026-04-06 at 9.52.17 PM.jpeg',text:'يا مَن علّمتني إن الحياة أجمل لما يكون فيها شخص زيك 🌙✨'},
+  {type:'image',src:'WhatsApp Image 2026-04-06 at 9.52.17 PM.jpeg',text:'ما بخاف المستقبل طالما إيدك بإيدي.. معك كل يوم وعد جديد 🤞💖'},
+  {type:'image',src:'WhatsApp Image 2026-04-06 at 9.52.17 PM.jpeg',text:'أنتِ مش بس حبيبتي، أنتِ بيتي اللي بلجأ له كل ما تعبت من الدنيا 🏡❤️'}
+];
+
+const DURATION=9000,FADE=1000;
+const screenEl=document.getElementById('screen');
+const slotA=document.getElementById('slotA');
+const slotB=document.getElementById('slotB');
+const loaderEl=document.getElementById('loader');
+const captionEl=document.getElementById('caption');
+const dotsEl=document.getElementById('dots');
+const barEl=document.getElementById('bar');
+const soundBtn=document.getElementById('soundBtn');
+const controlsEl=document.getElementById('controls');
+const pauseBtn=document.getElementById('pauseBtn');
+
+let idx=0,paused=false,muted=false;
+let activeSlot=slotA,idleSlot=slotB;
+let slideTimer=null,barFrame=null,barStart=null;
+let activeVideo=null,watchdog=null,building=false;
+
+// نقاط
+list.forEach((_,i)=>{const d=document.createElement('div');d.className='dot';dotsEl.appendChild(d);});
+function updateDots(){dotsEl.querySelectorAll('.dot').forEach((d,i)=>d.classList.toggle('on',i===idx));}
+
+// شريط
+function startBar(){
+  cancelAnimationFrame(barFrame);
+  barEl.style.transition='none';barEl.style.width='0%';
+  barStart=performance.now();
+  function tick(now){
+    if(paused){barStart=null;return;}
+    if(!barStart)barStart=now;
+    const p=Math.min(((now-barStart)/DURATION)*100,100);
+    barEl.style.width=p+'%';
+    if(p<100)barFrame=requestAnimationFrame(tick);
+  }
+  barFrame=requestAnimationFrame(tick);
+}
+function resumeBar(elapsed){
+  barStart=performance.now()-elapsed;
+  function tick(now){
+    if(paused){barStart=null;return;}
+    const p=Math.min(((now-barStart)/DURATION)*100,100);
+    barEl.style.width=p+'%';
+    if(p<100)barFrame=requestAnimationFrame(tick);
+  }
+  barFrame=requestAnimationFrame(tick);
+}
+
+// watchdog
+function startWatchdog(v){
+  clearInterval(watchdog);
+  let last=-1,stuck=0;
+  watchdog=setInterval(()=>{
+    if(!v||v!==activeVideo){clearInterval(watchdog);return;}
+    if(paused)return;
+    if(v.paused||v.ended){v.play().catch(()=>{});return;}
+    if(v.currentTime===last){
+      stuck++;
+      if(stuck>=2){const t=v.currentTime;v.load();v.currentTime=t;v.play().catch(()=>{});stuck=0;}
+    }else stuck=0;
+    last=v.currentTime;
+  },1500);
+}
+
+// بناء وسيط
+function buildMedia(item){
+  return new Promise(resolve=>{
+    if(item.type==='video'){
+      const v=document.createElement('video');
+      v.muted=true;v.loop=true;v.playsInline=true;
+      v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');
+      v.preload='auto';v.src=item.src;
+      let done=false;
+      const go=()=>{if(!done){done=true;resolve(v);}};
+      v.addEventListener('canplay',go,{once:true});
+      v.addEventListener('loadeddata',go,{once:true});
+      setTimeout(go,2500);
+      v.load();
+    }else{
+      const i=document.createElement('img');
+      i.src=item.src;
+      i.onload=()=>resolve(i);
+      i.onerror=()=>resolve(i);
+      setTimeout(()=>resolve(i),3000);
+    }
+  });
+}
+
+// عرض شريحة
+async function show(i,skip=false){
+  if(building)return;
+  building=true;
+  clearTimeout(slideTimer);cancelAnimationFrame(barFrame);
+  idx=((i%list.length)+list.length)%list.length;
+  updateDots();
+  captionEl.classList.remove('show');
+
+  loaderEl.classList.add('on');
+  const el=await buildMedia(list[idx]);
+  loaderEl.classList.remove('on');
+
+  const oldSlot=activeSlot,newSlot=idleSlot;
+  newSlot.innerHTML='';
+  newSlot.appendChild(el);
+
+  clearInterval(watchdog);
+  if(activeVideo){
+    try{activeVideo.pause();activeVideo.src='';activeVideo.load();}catch(e){}
+    activeVideo=null;
+  }
+
+  if(el.tagName==='VIDEO'){
+    el.muted=true;
+    el.play().then(()=>{
+      if(!muted)el.muted=false;
+      activeVideo=el;startWatchdog(el);
+    }).catch(()=>{
+      activeVideo=el;
+      // على iOS: اشغّل عند أول لمسة
+      screenEl.addEventListener('click',()=>{
+        el.play().then(()=>{if(!muted)el.muted=false;}).catch(()=>{});
+      },{once:true});
+    });
+  }
+
+  newSlot.classList.add('show');
+  if(!skip){
+    setTimeout(()=>{oldSlot.classList.remove('show');oldSlot.innerHTML='';},FADE);
+  }else{
+    oldSlot.classList.remove('show');oldSlot.innerHTML='';
+  }
+  activeSlot=newSlot;idleSlot=oldSlot;
+
+  setTimeout(()=>{captionEl.textContent=list[idx].text;captionEl.classList.add('show');},600);
+  startBar();
+  slideTimer=setTimeout(()=>{if(!paused)show(idx+1);},DURATION);
+  building=false;
+}
+
+// صوت
+soundBtn.addEventListener('click',()=>{
+  muted=!muted;soundBtn.textContent=muted?'🔇':'🔊';
+  if(activeVideo)activeVideo.muted=muted;
+});
+
+// تحكم
+document.getElementById('prevBtn').addEventListener('click',()=>show(idx-1));
+document.getElementById('nextBtn').addEventListener('click',()=>show(idx+1));
+pauseBtn.addEventListener('click',()=>{
+  paused=!paused;pauseBtn.textContent=paused?'▶':'⏸';
+  if(paused){
+    clearTimeout(slideTimer);cancelAnimationFrame(barFrame);barStart=null;
+    if(activeVideo)activeVideo.pause();
+  }else{
+    if(activeVideo)activeVideo.play().then(()=>{if(!muted)activeVideo.muted=false;}).catch(()=>{});
+    const elapsed=parseFloat(barEl.style.width||'0')/100*DURATION;
+    resumeBar(elapsed);
+    slideTimer=setTimeout(()=>{if(!paused)show(idx+1);},DURATION-elapsed);
+  }
+});
+
+// بداية
+document.getElementById('startBtn').addEventListener('click',()=>{
+  document.getElementById('startScreen').remove();
+  soundBtn.style.display='flex';controlsEl.style.display='flex';
+  show(0,true);
+});
+</script>
+</body>
+</html>
